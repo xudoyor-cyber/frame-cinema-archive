@@ -1,0 +1,1286 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0E0E0E">
+  <meta name="description" content="FRAME — editorial cinema archive and semantic film discovery.">
+  <title>FRAME — Cinema Archive</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=JetBrains+Mono:wght@400;500;600&family=Unbounded:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #0E0E0E;
+      --paper: #F2EFE9;
+      --muted: #9A9892;
+      --dim: #65635F;
+      --rule: rgba(242, 239, 233, .15);
+      --rule-strong: rgba(242, 239, 233, .32);
+      --accent: #B44CFF;
+      --accent-dark: #54216F;
+      --green: #829B76;
+      --amber: #D19A4D;
+      --serif: "Cormorant Garamond", Georgia, serif;
+      --sans: "Unbounded", Arial, sans-serif;
+      --mono: "JetBrains Mono", monospace;
+      --page-pad: clamp(18px, 4vw, 64px);
+    }
+
+    * { box-sizing: border-box; border-radius: 0 !important; }
+    html { scroll-behavior: smooth; background: var(--ink); }
+    body {
+      margin: 0;
+      background: var(--ink);
+      color: var(--paper);
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      opacity: .075;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.42'/%3E%3C/svg%3E");
+      mix-blend-mode: screen;
+    }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    a { color: inherit; text-decoration: none; }
+    ::selection { background: var(--accent); color: var(--paper); }
+
+    .site-header {
+      position: relative;
+      z-index: 30;
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: stretch;
+      min-height: 78px;
+      border-bottom: 1px solid var(--rule-strong);
+      padding: 0 var(--page-pad);
+    }
+    .brand-lockup { display: flex; align-items: center; gap: 18px; min-width: 0; }
+    .brand-symbol {
+      width: 36px; height: 36px; display: grid; place-items: center;
+      border: 1px solid var(--paper); font: 600 17px var(--serif); color: var(--accent);
+    }
+    .brand-name { font: 600 18px var(--sans); letter-spacing: -.08em; line-height: 1.1; }
+    .brand-note { margin-top: 5px; color: var(--muted); font-size: 8px; letter-spacing: .16em; text-transform: uppercase; }
+    .main-nav { display: flex; align-items: stretch; border-left: 1px solid var(--rule); }
+    .nav-button, .lang-button {
+      appearance: none; border: 0; background: transparent; cursor: pointer;
+      padding: 0 25px; color: var(--muted); text-transform: uppercase;
+      letter-spacing: .12em; font-size: 9px; transition: color .2s, background .2s;
+    }
+    .nav-button { border-right: 1px solid var(--rule); position: relative; }
+    .nav-button::after { content: ""; position: absolute; height: 2px; left: 25px; right: 25px; bottom: -1px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .25s; }
+    .nav-button:hover, .nav-button.active, .lang-button:hover, .lang-button.active { color: var(--paper); }
+    .nav-button.active::after { transform: scaleX(1); }
+    .language-switch { display: flex; align-items: center; border-left: 1px solid var(--rule); padding-left: 10px; }
+    .lang-button { padding: 10px 12px; }
+    .lang-button.active { color: var(--accent); }
+
+    main { width: 100%; }
+    .page-shell { padding: 0 var(--page-pad); max-width: 1800px; margin: 0 auto; }
+    .page-view { display: none; }
+    .page-view.active { display: block; }
+    .topline {
+      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+      padding: 23px 0 18px; border-bottom: 1px solid var(--rule);
+      color: var(--muted); font-size: 9px; letter-spacing: .16em; text-transform: uppercase;
+    }
+    .topline .issue { color: var(--accent); }
+    .hero-grid {
+      display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(250px, .65fr);
+      align-items: end; border-bottom: 1px solid var(--rule-strong); min-height: 360px;
+    }
+    .hero-copy-block { padding: clamp(42px, 7vw, 104px) 5vw 45px 0; }
+    .eyebrow { color: var(--accent); font-size: 9px; letter-spacing: .2em; text-transform: uppercase; }
+    h1 {
+      margin: 18px 0 0; max-width: 900px;
+      font: 500 clamp(72px, 10.8vw, 158px)/.78 var(--serif);
+      letter-spacing: -.065em; text-transform: uppercase;
+    }
+    h1 em { color: var(--accent); font-weight: 400; text-transform: lowercase; }
+    .hero-aside {
+      min-height: 245px; border-left: 1px solid var(--rule); padding: 0 0 45px 32px;
+      display: flex; flex-direction: column; justify-content: flex-end;
+    }
+    .hero-index { font: 400 clamp(43px, 5.2vw, 76px)/.95 var(--serif); color: var(--accent); letter-spacing: -.075em; white-space: nowrap; }
+    .hero-aside p { max-width: 290px; color: var(--muted); font-size: 10px; line-height: 1.9; margin: 22px 0 0; }
+    .hero-aside .mono-stamp { margin-top: 25px; color: var(--dim); font-size: 8px; letter-spacing: .12em; }
+
+    .search-section { padding: 42px 0 36px; border-bottom: 1px solid var(--rule-strong); }
+    .section-kicker { color: var(--muted); text-transform: uppercase; letter-spacing: .16em; font-size: 9px; margin-bottom: 12px; }
+    .search-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 26px; }
+    .search-input {
+      width: 100%; min-width: 0; border: 0; border-bottom: 1px solid var(--rule-strong);
+      background: transparent; padding: 8px 0 15px; outline: 0; color: var(--paper);
+      font: italic 500 clamp(29px, 4.2vw, 58px)/1.2 var(--serif);
+      letter-spacing: -.025em; transition: border-color .25s, color .25s;
+    }
+    .search-input::placeholder { color: #6D6A65; opacity: 1; }
+    .search-input:focus { border-color: var(--accent); color: var(--paper); }
+    .search-submit {
+      min-width: 180px; height: 58px; border: 1px solid var(--accent); background: var(--accent);
+      padding: 0 22px; color: var(--paper); cursor: pointer; text-align: left;
+      font: 500 9px var(--sans); letter-spacing: .1em; text-transform: uppercase;
+      display: flex; align-items: center; justify-content: space-between; gap: 22px;
+      transition: background .2s, color .2s, transform .2s;
+    }
+    .search-submit:hover { background: transparent; color: var(--accent); transform: translateY(-2px); }
+    .search-submit span:last-child { font: 400 20px var(--serif); }
+    .search-note { display: flex; justify-content: space-between; gap: 16px; margin-top: 12px; color: var(--dim); font-size: 9px; }
+
+    .presets-section { border-bottom: 1px solid var(--rule-strong); padding: 22px 0 26px; }
+    .presets-head { display: flex; justify-content: space-between; margin-bottom: 14px; color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .16em; }
+    .ticket-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--rule); }
+    .ticket {
+      position: relative; min-height: 72px; padding: 14px 18px; border: 0; border-right: 1px solid var(--rule);
+      background: transparent; text-align: left; cursor: pointer; overflow: hidden;
+      transition: background .2s, color .2s, padding .25s;
+    }
+    .ticket:last-child { border-right: 0; }
+    .ticket::before, .ticket::after { content: ""; position: absolute; right: -5px; width: 10px; height: 10px; border: 1px solid var(--rule); background: var(--ink); border-radius: 50% !important; z-index: 2; }
+    .ticket::before { top: -5px; } .ticket::after { bottom: -5px; }
+    .ticket:hover { background: var(--paper); color: var(--ink); padding-left: 26px; }
+    .ticket-index { display: block; font-size: 8px; color: var(--accent); letter-spacing: .12em; }
+    .ticket-name { display: block; margin-top: 4px; font: italic 500 22px/1.1 var(--serif); }
+    .ticket-arrow { position: absolute; right: 16px; bottom: 14px; font-size: 15px; }
+
+    .filters-section { padding: 26px 0 0; border-bottom: 1px solid var(--rule-strong); }
+    .filters-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; margin-bottom: 16px; }
+    .filters-heading h2 { margin: 0; font: 500 26px/1 var(--serif); }
+    .text-button { border: 0; border-bottom: 1px solid var(--rule); padding: 3px 0; color: var(--muted); background: transparent; cursor: pointer; font-size: 8px; letter-spacing: .1em; text-transform: uppercase; }
+    .text-button:hover { color: var(--accent); border-color: var(--accent); }
+    .filters-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--rule); }
+    .filter-group { min-width: 0; padding: 19px 20px 23px 0; border-right: 1px solid var(--rule); }
+    .filter-group:not(:first-child) { padding-left: 20px; }
+    .filter-group:last-child { border-right: 0; padding-right: 0; }
+    .filter-title { margin: 0 0 18px; color: var(--accent); font-size: 8px; letter-spacing: .17em; text-transform: uppercase; }
+    .field { margin-bottom: 16px; min-width: 0; }
+    .field:last-child { margin-bottom: 0; }
+    .field label, .field-label { display: block; color: var(--muted); font-size: 9px; margin-bottom: 7px; }
+    .field select, .field input[type="text"], .field input[type="number"] {
+      width: 100%; max-width: 100%; min-height: 37px; color: var(--paper); background: #171715;
+      border: 1px solid var(--rule); padding: 8px 10px; outline: none; font-size: 10px;
+    }
+    .field select:focus, .field input:focus { border-color: var(--accent); }
+    .field select option { color: var(--paper); background: #171715; }
+    .field select[multiple] { min-height: 126px; padding: 5px; }
+    .field select[multiple] option { padding: 5px 7px; }
+    .field-help { margin: 6px 0 0; color: var(--dim); font-size: 8px; line-height: 1.6; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .segmented { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); border: 1px solid var(--rule); }
+    .segmented select { border: 0; grid-column: 1 / -1; }
+    .mood-stack { display: flex; flex-wrap: wrap; gap: 5px; }
+    .mood-button {
+      appearance: none; padding: 7px 8px; background: transparent; border: 1px solid var(--rule);
+      color: var(--muted); cursor: pointer; font-size: 8px; text-align: left;
+      transition: color .2s, background .2s, border-color .2s, transform .2s;
+    }
+    .mood-button:hover { transform: translateX(3px); color: var(--paper); border-color: var(--paper); }
+    .mood-button.active { color: var(--paper); background: var(--accent-dark); border-color: var(--accent); }
+    .filter-footnote { color: var(--dim); font-size: 8px; padding: 13px 0 16px; }
+
+    .results-section { padding: 36px 0 80px; }
+    .results-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; border-bottom: 1px solid var(--rule-strong); padding-bottom: 14px; }
+    .results-head h2 { margin: 0; font: 500 clamp(29px, 3.2vw, 43px)/1 var(--serif); }
+    .result-count { text-align: right; color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .1em; }
+    .result-count strong { color: var(--paper); font: 500 25px/1 var(--mono); letter-spacing: -.08em; display: block; margin-bottom: 5px; }
+    .results-subline { display: flex; justify-content: space-between; padding: 12px 0; color: var(--dim); font-size: 8px; letter-spacing: .08em; text-transform: uppercase; }
+    .film-list { border-top: 1px solid var(--rule); }
+    .film-row {
+      position: relative; border-bottom: 1px solid var(--rule); padding: 0 14px 0 0;
+      color: var(--paper); transition: color .24s, background .24s; overflow: hidden;
+    }
+    .film-row:hover, .film-row:focus-within { background: var(--paper); color: var(--ink); }
+    .film-main {
+      min-height: 91px; display: grid; grid-template-columns: 55px minmax(0, 1fr) minmax(115px, 180px);
+      align-items: center; gap: 16px; cursor: default;
+    }
+    .film-number { color: var(--dim); font: 400 10px var(--mono); padding-left: 12px; }
+    .film-title { margin: 0; font: 500 clamp(20px, 2.5vw, 32px)/1 var(--serif); letter-spacing: -.025em; }
+    .film-meta { display: flex; flex-wrap: wrap; gap: 8px 13px; color: var(--muted); margin-top: 8px; font-size: 8px; text-transform: uppercase; letter-spacing: .08em; }
+    .film-row:hover .film-meta, .film-row:focus-within .film-meta { color: #5E5A54; }
+    .film-kind { color: var(--accent); }
+    .film-score { justify-self: end; min-width: 115px; text-align: right; }
+    .score-label { display: block; color: var(--muted); font-size: 7px; letter-spacing: .15em; text-transform: uppercase; }
+    .score-number { display: block; color: var(--accent); font: 500 22px/1.3 var(--mono); }
+    .score-track { height: 2px; margin-top: 5px; background: rgba(180,76,255,.18); width: 100%; }
+    .score-track span { display: block; height: 100%; background: var(--accent); }
+    .film-preview {
+      display: grid; grid-template-columns: 85px minmax(0,1fr) minmax(170px,.55fr); gap: 22px;
+      max-height: 0; opacity: 0; overflow: hidden; padding: 0 0 0 71px;
+      transition: max-height .42s ease, opacity .28s ease, padding .35s ease;
+    }
+    .film-row:hover .film-preview, .film-row:focus-within .film-preview { max-height: 220px; opacity: 1; padding: 0 0 21px 71px; }
+    .poster-placeholder {
+      min-height: 112px; padding: 9px; border: 1px solid rgba(14,14,14,.35);
+      display: flex; flex-direction: column; justify-content: space-between; color: #77716A;
+      background: repeating-linear-gradient(135deg, rgba(14,14,14,.03) 0, rgba(14,14,14,.03) 1px, transparent 1px, transparent 5px);
+      font-size: 7px; letter-spacing: .12em;
+    }
+    .poster-placeholder strong { font: 500 25px/1 var(--serif); color: var(--accent); }
+    .preview-description { align-self: center; max-width: 690px; color: #383632; font: 400 17px/1.35 var(--serif); }
+    .preview-meta { align-self: center; font-size: 8px; color: #615D57; line-height: 1.9; }
+    .preview-meta b { color: var(--ink); font-weight: 600; }
+    .age-stamp { display: inline-block; border: 1px solid currentColor; padding: 2px 5px; font: 500 7px var(--mono); letter-spacing: .07em; }
+    .age-family { color: var(--green); }
+    .age-teen { color: var(--amber); }
+    .age-adult { color: var(--accent); }
+    .age-unknown { color: var(--muted); }
+    .film-row:hover .age-stamp, .film-row:hover .age-stamp { color: var(--accent-dark); }
+    .empty-state, .error-state {
+      border-bottom: 1px solid var(--rule); padding: 45px 20px; color: var(--muted);
+      font: italic 500 24px/1.3 var(--serif); text-align: center;
+    }
+    .error-state { color: var(--accent); font: 10px var(--mono); text-align: left; }
+    .loading-line { height: 2px; background: var(--rule); overflow: hidden; }
+    .loading-line span { display: block; width: 40%; height: 100%; background: var(--accent); animation: loading 1s infinite ease-in-out; }
+    @keyframes loading { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+
+    .analytics-hero { display: grid; grid-template-columns: 1fr .6fr; align-items: end; padding: clamp(60px, 9vw, 125px) 0 50px; border-bottom: 1px solid var(--rule-strong); }
+    .analytics-hero h1 { font-size: clamp(67px, 10vw, 144px); }
+    .analytics-hero p { color: var(--muted); max-width: 330px; justify-self: end; margin: 0 0 7px; font-size: 10px; line-height: 1.9; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); border-bottom: 1px solid var(--rule-strong); }
+    .metric-block { padding: 28px 24px 30px 0; border-right: 1px solid var(--rule); }
+    .metric-block + .metric-block { padding-left: 24px; border-right: 0; }
+    .metric-label { color: var(--muted); font-size: 8px; text-transform: uppercase; letter-spacing: .16em; }
+    .metric-value { display: block; margin-top: 8px; font: 500 clamp(39px, 6vw, 76px)/1 var(--mono); letter-spacing: -.09em; }
+    .metric-detail { color: var(--accent); font-size: 8px; margin-top: 9px; }
+    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--rule-strong); }
+    .chart-panel { min-width: 0; padding: 27px 24px 35px 0; border-right: 1px solid var(--rule); }
+    .chart-panel:nth-child(even) { padding-left: 24px; padding-right: 0; border-right: 0; }
+    .chart-panel.wide { grid-column: 1 / -1; border-right: 0; border-top: 1px solid var(--rule); padding: 30px 0 38px; }
+    .chart-title { margin: 0 0 24px; font: 500 25px/1.1 var(--serif); }
+    .chart-wrap { height: 290px; position: relative; }
+    .chart-wrap.tall { height: 350px; }
+    .analytics-foot { padding: 16px 0 35px; color: var(--dim); font-size: 8px; }
+
+    .site-footer { margin-top: 0; padding: 18px var(--page-pad) 25px; border-top: 1px solid var(--rule-strong); display: flex; justify-content: space-between; gap: 18px; color: var(--dim); font-size: 8px; letter-spacing: .1em; text-transform: uppercase; }
+    .site-footer strong { color: var(--paper); font: 500 12px var(--sans); letter-spacing: -.05em; }
+    .toast { position: fixed; bottom: 22px; right: var(--page-pad); z-index: 50; max-width: min(420px, calc(100vw - 36px)); padding: 13px 16px; background: var(--paper); color: var(--ink); border-left: 3px solid var(--accent); font-size: 9px; opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .2s, transform .2s; }
+    .toast.visible { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1000px) {
+      .filters-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .filter-group:nth-child(2) { border-right: 0; padding-right: 0; }
+      .filter-group:nth-child(3) { border-top: 1px solid var(--rule); padding-left: 0; }
+      .filter-group:nth-child(4) { border-top: 1px solid var(--rule); }
+      .hero-grid { grid-template-columns: 1fr .55fr; }
+      .film-preview { grid-template-columns: 75px minmax(0,1fr); }
+      .preview-meta { display: none; }
+    }
+    @media (max-width: 680px) {
+      :root { --page-pad: 17px; }
+      .site-header { grid-template-columns: 1fr auto; min-height: 68px; }
+      .brand-note { display: none; }
+      .main-nav { grid-column: 1 / -1; grid-row: 2; border-top: 1px solid var(--rule); border-left: 0; margin: 0 calc(-1 * var(--page-pad)); }
+      .nav-button { flex: 1; height: 42px; }
+      .nav-button::after { left: 15px; right: 15px; }
+      .language-switch { border-left: 1px solid var(--rule); padding-left: 3px; }
+      .lang-button { padding: 8px; }
+      .topline { font-size: 7px; }
+      .hero-grid { grid-template-columns: 1fr; min-height: 0; }
+      .hero-copy-block { padding: 58px 0 22px; }
+      h1 { font-size: clamp(66px, 18vw, 112px); }
+      .hero-aside { min-height: 0; border-left: 0; border-top: 1px solid var(--rule); padding: 15px 0 22px; display: grid; grid-template-columns: minmax(0, 120px) 1fr; gap: 12px; align-items: center; }
+      .hero-index { font-size: clamp(32px, 9vw, 48px); }
+      .hero-aside p { margin: 0; max-width: none; }
+      .hero-aside .mono-stamp { display: none; }
+      .search-row { grid-template-columns: 1fr; gap: 17px; }
+      .search-input { font-size: 34px; }
+      .search-submit { width: 100%; height: 49px; }
+      .search-note { font-size: 7px; }
+      .ticket-list { grid-template-columns: 1fr; }
+      .ticket { border-right: 0; border-bottom: 1px solid var(--rule); min-height: 62px; }
+      .ticket:last-child { border-bottom: 0; }
+      .ticket::before, .ticket::after { display: none; }
+      .ticket-name { font-size: 20px; }
+      .filters-grid { grid-template-columns: 1fr; }
+      .filter-group, .filter-group:not(:first-child), .filter-group:nth-child(3), .filter-group:nth-child(4) { border-right: 0; border-top: 1px solid var(--rule); padding: 19px 0; }
+      .filter-group:first-child { border-top: 0; }
+      .film-main { grid-template-columns: 31px minmax(0,1fr) 84px; gap: 8px; min-height: 84px; }
+      .film-number { padding-left: 0; font-size: 8px; }
+      .film-title { font-size: 20px; }
+      .film-meta { font-size: 7px; gap: 5px 8px; }
+      .film-score { min-width: 75px; }
+      .score-number { font-size: 17px; }
+      .film-preview, .film-row:hover .film-preview, .film-row:focus-within .film-preview { padding-left: 39px; grid-template-columns: 58px 1fr; gap: 12px; }
+      .poster-placeholder { min-height: 91px; font-size: 6px; }
+      .poster-placeholder strong { font-size: 20px; }
+      .preview-description { font-size: 15px; }
+      .analytics-hero { grid-template-columns: 1fr; gap: 25px; padding-top: 68px; }
+      .analytics-hero h1 { font-size: 75px; }
+      .analytics-hero p { justify-self: start; }
+      .charts-grid { grid-template-columns: 1fr; }
+      .chart-panel, .chart-panel:nth-child(even), .chart-panel.wide { border-right: 0; border-top: 1px solid var(--rule); padding: 23px 0 27px; grid-column: auto; }
+      .chart-wrap { height: 260px; }
+      .chart-wrap.tall { height: 300px; }
+      .site-footer { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand-lockup" href="#top" aria-label="FRAME home">
+      <span class="brand-symbol">F</span>
+      <span>
+        <span class="brand-name">FRAME</span>
+        <span class="brand-note" data-i18n="brandNote">A living cinema index</span>
+      </span>
+    </a>
+
+    <nav class="main-nav" aria-label="Main navigation">
+      <button class="nav-button active" id="navDiscover" type="button" data-view="discover" data-i18n="navDiscover">Открыть</button>
+      <button class="nav-button" id="navAnalytics" type="button" data-view="analytics" data-i18n="navAnalytics">Аналитика</button>
+    </nav>
+
+    <div class="language-switch" aria-label="Language">
+      <button class="lang-button active" type="button" data-lang="ru" aria-pressed="true">RU</button>
+      <button class="lang-button" type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="page-view active" id="discoverView">
+      <div class="page-shell">
+        <div class="topline">
+          <span data-i18n="toplineLeft">FRAME / редакционный киноархив</span>
+          <span class="issue" data-i18n="toplineRight">Выпуск № 001 · Поиск по смыслу</span>
+        </div>
+
+        <section class="hero-grid reveal">
+          <div class="hero-copy-block">
+            <div class="eyebrow" data-i18n="heroEyebrow">Не список. Кинематографическая интуиция.</div>
+            <h1><span data-i18n="heroTitleA">Кино</span><br><em data-i18n="heroTitleB">по чувству.</em></h1>
+          </div>
+          <aside class="hero-aside">
+            <div class="hero-index">FRAME<span style="color:var(--paper)">/</span></div>
+            <div>
+              <p data-i18n="heroCopy">Опишите историю, атмосферу или эмоцию. FRAME сопоставит ваш запрос с описаниями каталога — не по ключевым словам, а по смысловой близости.</p>
+              <div class="mono-stamp" data-i18n="heroStamp">8 807 RECORDS · EST. 1925—2021</div>
+            </div>
+          </aside>
+        </section>
+
+        <section class="search-section reveal">
+          <div class="section-kicker" data-i18n="searchKicker">01 / Поиск по смыслу</div>
+          <form id="searchForm">
+            <div class="search-row">
+              <input class="search-input" id="queryInput" type="search" autocomplete="off" spellcheck="false"
+                placeholder="Опишите фильм, который хотите найти…" data-i18n-placeholder="searchPlaceholder" aria-label="Search by plot or mood">
+              <button class="search-submit" type="submit"><span data-i18n="searchButton">Найти совпадения</span><span>↗</span></button>
+            </div>
+            <div class="search-note">
+              <span data-i18n="searchNote">Ищите по сюжету, ощущению, теме или атмосфере</span>
+              <span data-i18n="searchMethod">TF–IDF / COSINE SIMILARITY</span>
+            </div>
+          </form>
+        </section>
+
+        <section class="presets-section reveal">
+          <div class="presets-head">
+            <span data-i18n="presetsHeading">Архивные поисковые билеты</span>
+            <span data-i18n="presetsSub">Выберите настроение →</span>
+          </div>
+          <div class="ticket-list" id="searchPresets">
+            <button class="ticket" type="button" data-query="dark detective mystery in a rainy city"><span class="ticket-index">TICKET / 01</span><span class="ticket-name" data-i18n="presetNoir">Неонуар</span><span class="ticket-arrow">↗</span></button>
+            <button class="ticket" type="button" data-query="magical school, friendship and adventure"><span class="ticket-index">TICKET / 02</span><span class="ticket-name" data-i18n="presetMagic">Магия и дружба</span><span class="ticket-arrow">↗</span></button>
+            <button class="ticket" type="button" data-query="light family comedy for a relaxing evening"><span class="ticket-index">TICKET / 03</span><span class="ticket-name" data-i18n="presetComedy">Лёгкая комедия</span><span class="ticket-arrow">↗</span></button>
+          </div>
+        </section>
+
+        <section class="filters-section reveal">
+          <div class="filters-heading">
+            <h2 data-i18n="filtersHeading">Редактировать выборку</h2>
+            <button class="text-button" id="resetFilters" type="button" data-i18n="resetFilters">Сбросить фильтры</button>
+          </div>
+
+          <div class="filters-grid">
+            <section class="filter-group">
+              <h3 class="filter-title" data-i18n="filterFormat">02 / Формат и возраст</h3>
+              <div class="field">
+                <label for="contentType" data-i18n="typeLabel">Тип контента</label>
+                <select id="contentType">
+                  <option value="all" data-i18n="typeAll">Все форматы</option>
+                  <option value="movies" data-i18n="typeMovies">Фильмы</option>
+                  <option value="series" data-i18n="typeSeries">Сериалы</option>
+                  <option value="anime" data-i18n="typeAnime">Аниме</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="ageLimit" data-i18n="ageLabel">Возрастной порог</label>
+                <select id="ageLimit">
+                  <option value="all" data-i18n="ageAll">Без ограничений</option>
+                  <option value="family" data-i18n="ageFamily">До PG-13 · семейный режим</option>
+                  <option value="kids" data-i18n="ageKids">Только детские · G / PG</option>
+                </select>
+                <p class="field-help" data-i18n="ageHelp">В режимах с ограничением тайтлы без рейтинга исключаются.</p>
+              </div>
+            </section>
+
+            <section class="filter-group">
+              <h3 class="filter-title" data-i18n="filterMood">03 / Жанр и атмосфера</h3>
+              <div class="field">
+                <label for="genres" data-i18n="genresLabel">Жанры · можно выбрать несколько</label>
+                <select id="genres" multiple size="5" aria-label="Genres"></select>
+                <p class="field-help" data-i18n="genresHelp">Будет показан тайтл, подходящий хотя бы под один выбранный жанр.</p>
+              </div>
+              <div class="field">
+                <span class="field-label" data-i18n="quickMood">Быстрое настроение</span>
+                <div class="mood-stack">
+                  <button class="mood-button" type="button" data-mood="evening" data-i18n="moodEvening">На вечер</button>
+                  <button class="mood-button" type="button" data-mood="short" data-i18n="moodShort">До 90 минут</button>
+                  <button class="mood-button" type="button" data-mood="fresh" data-i18n="moodFresh">Свежие новинки</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="filter-group">
+              <h3 class="filter-title" data-i18n="filterGeo">04 / География и время</h3>
+              <div class="field">
+                <label for="country" data-i18n="countryLabel">Страна производства</label>
+                <select id="country"><option value="__all__" data-i18n="allCountries">Все страны</option></select>
+              </div>
+              <div class="field">
+                <span class="field-label" data-i18n="yearLabel">Годы выпуска</span>
+                <div class="pair">
+                  <input id="yearFrom" type="number" aria-label="Year from" inputmode="numeric">
+                  <input id="yearTo" type="number" aria-label="Year to" inputmode="numeric">
+                </div>
+              </div>
+              <div class="field">
+                <label for="durationUnit" data-i18n="durationUnitLabel">Единица длительности</label>
+                <select id="durationUnit">
+                  <option value="any" data-i18n="durationAny">Любой формат</option>
+                  <option value="minutes" data-i18n="durationMinutes">Минуты · фильмы</option>
+                  <option value="seasons" data-i18n="durationSeasons">Сезоны · сериалы</option>
+                </select>
+              </div>
+              <div class="field" id="durationRangeField">
+                <span class="field-label" data-i18n="durationRangeLabel">Диапазон длительности</span>
+                <div class="pair">
+                  <input id="durationFrom" type="number" aria-label="Duration from" inputmode="numeric" disabled>
+                  <input id="durationTo" type="number" aria-label="Duration to" inputmode="numeric" disabled>
+                </div>
+              </div>
+            </section>
+
+            <section class="filter-group">
+              <h3 class="filter-title" data-i18n="filterPeople">05 / Люди</h3>
+              <div class="field">
+                <label for="peopleQuery" data-i18n="peopleLabel">Режиссёр или актёр</label>
+                <input id="peopleQuery" type="text" autocomplete="off" placeholder="Например, Christopher Nolan" data-i18n-placeholder="peoplePlaceholder">
+                <p class="field-help" data-i18n="peopleHelp">Поиск по director и cast через параметризованный SQL LIKE.</p>
+              </div>
+              <div class="field">
+                <span class="field-label" data-i18n="ageLegend">Возрастная маркировка каталога</span>
+                <div class="mood-stack">
+                  <span class="age-stamp age-family" data-i18n="badgeFamily">G / PG</span>
+                  <span class="age-stamp age-teen" data-i18n="badgeTeen">PG-13 / TV-14</span>
+                  <span class="age-stamp age-adult" data-i18n="badgeAdult">R / 17+</span>
+                </div>
+              </div>
+            </section>
+          </div>
+          <div class="filter-footnote" data-i18n="filterFootnote">Фильтры применяются до расчёта косинусного сходства. Каталог не изменяется.</div>
+        </section>
+
+        <section class="results-section">
+          <div class="results-head">
+            <h2 data-i18n="resultsHeading">Архив совпадений</h2>
+            <div class="result-count"><strong id="filteredCount">—</strong><span data-i18n="filteredLabel">тайтлов после фильтров</span></div>
+          </div>
+          <div class="results-subline">
+            <span data-i18n="resultsLeft">01—10 / РАНЖИРОВАНО ПО БЛИЗОСТИ</span>
+            <span data-i18n="resultsRight">НАВЕДИТЕ ДЛЯ ПРЕВЬЮ</span>
+          </div>
+          <div id="resultsContainer" class="film-list" aria-live="polite">
+            <div class="empty-state" data-i18n="initialState">Введите описание, чтобы открыть подходящие истории.</div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="page-view" id="analyticsView">
+      <div class="page-shell">
+        <div class="topline">
+          <span data-i18n="analyticsTopLeft">FRAME / Каталожная статистика</span>
+          <span class="issue" data-i18n="analyticsTopRight">Выпуск № 002 · Данные</span>
+        </div>
+        <section class="analytics-hero reveal">
+          <div>
+            <div class="eyebrow" data-i18n="analyticsEyebrow">Коллекция в цифрах</div>
+            <h1><span data-i18n="analyticsTitle">Архив</span><span style="color:var(--accent)">.</span></h1>
+          </div>
+          <p data-i18n="analyticsCopy">Структура всей базы cinema.db: форматы, возрастные рейтинги, жанровые частоты и распределение по годам. Текущие фильтры выдачи на эти показатели не влияют.</p>
+        </section>
+
+        <section class="metrics-grid reveal">
+          <div class="metric-block">
+            <div class="metric-label" data-i18n="metricTotal">Всего тайтлов в каталоге</div>
+            <strong class="metric-value" id="metricTotal">—</strong>
+            <div class="metric-detail" data-i18n="metricTotalDetail">ПОЛНАЯ ВЫБОРКА / TITLES</div>
+          </div>
+          <div class="metric-block">
+            <div class="metric-label" data-i18n="metricAdult">Взрослая категория</div>
+            <strong class="metric-value" id="metricAdult">—</strong>
+            <div class="metric-detail" data-i18n="metricAdultDetail">R · TV-MA · NC-17</div>
+          </div>
+        </section>
+
+        <section class="charts-grid reveal">
+          <article class="chart-panel">
+            <h3 class="chart-title" data-i18n="chartFormatTitle">Формат × возрастной рейтинг</h3>
+            <div class="chart-wrap"><canvas id="typeChart" aria-label="Content format and age group chart"></canvas></div>
+          </article>
+          <article class="chart-panel">
+            <h3 class="chart-title" data-i18n="chartGenreTitle">Десять самых частых жанров</h3>
+            <div class="chart-wrap"><canvas id="genreChart" aria-label="Top genres chart"></canvas></div>
+          </article>
+          <article class="chart-panel wide">
+            <h3 class="chart-title" data-i18n="chartYearTitle">Каталог по годам выпуска</h3>
+            <div class="chart-wrap tall"><canvas id="yearChart" aria-label="Titles by release year chart"></canvas></div>
+          </article>
+        </section>
+        <div class="analytics-foot" data-i18n="analyticsFoot">Источник: локальная таблица titles. Аналитические показатели рассчитываются по полному набору записей.</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span><strong>FRAME</strong> <span data-i18n="footerTag">— каталог историй</span></span>
+    <span data-i18n="footerMeta">INDEPENDENT CINEMA INDEX · LOCAL DATABASE</span>
+    <span>EST. 1925—2021</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    "use strict";
+
+    const I18N = {
+      ru: {
+        brandNote: "Живой киноархив", navDiscover: "Открыть", navAnalytics: "Аналитика",
+        toplineLeft: "FRAME / редакционный киноархив", toplineRight: "Выпуск № 001 · Поиск по смыслу",
+        heroEyebrow: "Не список. Кинематографическая интуиция.", heroTitleA: "Кино", heroTitleB: "по чувству.",
+        heroCopy: "Опишите историю, атмосферу или эмоцию. FRAME сопоставит ваш запрос с описаниями каталога — не по ключевым словам, а по смысловой близости.",
+        heroStamp: "8 807 ЗАПИСЕЙ · 1925—2021", searchKicker: "01 / Поиск по смыслу",
+        searchPlaceholder: "Опишите фильм, который хотите найти…", searchButton: "Найти совпадения",
+        searchNote: "Ищите по сюжету, ощущению, теме или атмосфере", searchMethod: "TF–IDF / COSINE SIMILARITY",
+        presetsHeading: "Архивные поисковые билеты", presetsSub: "Выберите настроение →",
+        presetNoir: "Неонуар", presetMagic: "Магия и дружба", presetComedy: "Лёгкая комедия",
+        filtersHeading: "Редактировать выборку", resetFilters: "Сбросить фильтры",
+        filterFormat: "02 / Формат и возраст", filterMood: "03 / Жанр и атмосфера",
+        filterGeo: "04 / География и время", filterPeople: "05 / Люди",
+        typeLabel: "Тип контента", typeAll: "Все форматы", typeMovies: "Фильмы", typeSeries: "Сериалы", typeAnime: "Аниме",
+        ageLabel: "Возрастной порог", ageAll: "Без ограничений", ageFamily: "До PG-13 · семейный режим", ageKids: "Только детские · G / PG",
+        ageHelp: "В режимах с ограничением тайтлы без рейтинга исключаются.", genresLabel: "Жанры · можно выбрать несколько",
+        genresHelp: "Будет показан тайтл, подходящий хотя бы под один выбранный жанр.", quickMood: "Быстрое настроение",
+        moodEvening: "На вечер", moodShort: "До 90 минут", moodFresh: "Свежие новинки",
+        countryLabel: "Страна производства", allCountries: "Все страны", yearLabel: "Годы выпуска",
+        durationUnitLabel: "Единица длительности", durationAny: "Любой формат", durationMinutes: "Минуты · фильмы", durationSeasons: "Сезоны · сериалы",
+        durationRangeLabel: "Диапазон длительности", peopleLabel: "Режиссёр или актёр", peoplePlaceholder: "Например, Christopher Nolan",
+        peopleHelp: "Поиск по director и cast через параметризованный SQL LIKE.", ageLegend: "Возрастная маркировка каталога",
+        badgeFamily: "G / PG", badgeTeen: "PG-13 / TV-14", badgeAdult: "R / 17+",
+        filterFootnote: "Фильтры применяются до расчёта косинусного сходства. Каталог не изменяется.",
+        resultsHeading: "Архив совпадений", filteredLabel: "тайтлов после фильтров",
+        resultsLeft: "01—10 / РАНЖИРОВАНО ПО БЛИЗОСТИ", resultsRight: "НАВЕДИТЕ ДЛЯ ПРЕВЬЮ",
+        initialState: "Введите описание, чтобы открыть подходящие истории.", emptyState: "По этим фильтрам ничего не найдено. Измените параметры выборки.",
+        noQuery: "Фильтры применены. Добавьте описание сюжета или настроения для ранжирования.",
+        noMatches: "Смысловых совпадений нет. Попробуйте другие формулировки или английский запрос.",
+        loading: "Сопоставляем описание с архивом…", requestError: "Не удалось получить данные от сервера.",
+        filterError: "Не удалось загрузить параметры каталога.", scoreLabel: "СХОДСТВО", movie: "Фильм", series: "Сериал", anime: "Аниме",
+        familyAge: "ВСЕ ВОЗРАСТЫ", teenAge: "ПОДРОСТКАМ", adultAge: "R / 17+", unknownAge: "БЕЗ РЕЙТИНГА",
+        director: "Режиссёр", cast: "В ролях", rating: "Рейтинг", country: "Страна", year: "Год", duration: "Длительность",
+        noDescription: "Описание для этого тайтла в исходном каталоге отсутствует.", posterLabel: "АРХИВ / КАДР", posterMissing: "ПОСТЕР НЕ ПРЕДОСТАВЛЕН",
+        analyticsTopLeft: "FRAME / Каталожная статистика", analyticsTopRight: "Выпуск № 002 · Данные",
+        analyticsEyebrow: "Коллекция в цифрах", analyticsTitle: "Архив",
+        analyticsCopy: "Структура всей базы cinema.db: форматы, возрастные рейтинги, жанровые частоты и распределение по годам. Текущие фильтры выдачи на эти показатели не влияют.",
+        metricTotal: "Всего тайтлов в каталоге", metricTotalDetail: "ПОЛНАЯ ВЫБОРКА / TITLES", metricAdult: "Взрослая категория", metricAdultDetail: "R · TV-MA · NC-17",
+        chartFormatTitle: "Формат × возрастной рейтинг", chartGenreTitle: "Десять самых частых жанров", chartYearTitle: "Каталог по годам выпуска",
+        analyticsFoot: "Источник: локальная таблица titles. Аналитические показатели рассчитываются по полному набору записей.",
+        chartMovie: "Фильмы", chartSeries: "Сериалы", chartOther: "Другое", chartFamily: "Все возрасты", chartTeen: "Подросткам", chartAdult: "Взрослым", chartUnknown: "Не указан",
+        countAxis: "Количество", yearAxis: "Год выпуска", footerTag: "— каталог историй", footerMeta: "НЕЗАВИСИМЫЙ КИНОИНДЕКС · ЛОКАЛЬНАЯ БАЗА",
+        analyticsLoadError: "Не удалось загрузить аналитику.", all: "Все"
+      },
+      en: {
+        brandNote: "A living cinema index", navDiscover: "Discover", navAnalytics: "Analytics",
+        toplineLeft: "FRAME / editorial cinema archive", toplineRight: "Issue No. 001 · Semantic discovery",
+        heroEyebrow: "Not a list. A cinematic instinct.", heroTitleA: "Cinema", heroTitleB: "by feeling.",
+        heroCopy: "Describe a story, atmosphere or emotion. FRAME matches your prompt against catalogue descriptions — by semantic proximity, not just keywords.",
+        heroStamp: "8,807 RECORDS · 1925—2021", searchKicker: "01 / Semantic search",
+        searchPlaceholder: "Describe the film you want to find…", searchButton: "Find matches",
+        searchNote: "Search by plot, feeling, theme or atmosphere", searchMethod: "TF–IDF / COSINE SIMILARITY",
+        presetsHeading: "Archive search tickets", presetsSub: "Choose a mood →",
+        presetNoir: "Neo-noir", presetMagic: "Magic & friendship", presetComedy: "Light comedy",
+        filtersHeading: "Refine the selection", resetFilters: "Reset filters",
+        filterFormat: "02 / Format & age", filterMood: "03 / Genre & atmosphere",
+        filterGeo: "04 / Geography & time", filterPeople: "05 / People",
+        typeLabel: "Content type", typeAll: "All formats", typeMovies: "Movies", typeSeries: "Series", typeAnime: "Anime",
+        ageLabel: "Age threshold", ageAll: "No restrictions", ageFamily: "Up to PG-13 · family mode", ageKids: "Kids only · G / PG",
+        ageHelp: "Titles without a rating are excluded when an age limit is active.", genresLabel: "Genres · select multiple",
+        genresHelp: "A title is included when it matches at least one selected genre.", quickMood: "Quick mood",
+        moodEvening: "For the evening", moodShort: "Under 90 min", moodFresh: "Recent releases",
+        countryLabel: "Country of origin", allCountries: "All countries", yearLabel: "Release years",
+        durationUnitLabel: "Duration unit", durationAny: "Any format", durationMinutes: "Minutes · movies", durationSeasons: "Seasons · series",
+        durationRangeLabel: "Duration range", peopleLabel: "Director or cast member", peoplePlaceholder: "e.g. Christopher Nolan",
+        peopleHelp: "Searches director and cast using parameterized SQL LIKE.", ageLegend: "Catalogue age labels",
+        badgeFamily: "G / PG", badgeTeen: "PG-13 / TV-14", badgeAdult: "R / 17+",
+        filterFootnote: "Filters run before cosine similarity is calculated. The catalogue remains unchanged.",
+        resultsHeading: "Archive matches", filteredLabel: "titles after filters",
+        resultsLeft: "01—10 / RANKED BY PROXIMITY", resultsRight: "HOVER FOR PREVIEW",
+        initialState: "Enter a description to uncover matching stories.", emptyState: "No titles match these filters. Refine your selection.",
+        noQuery: "Filters applied. Add a plot or mood description to rank the catalogue.",
+        noMatches: "No semantic matches found. Try another phrasing or an English query.",
+        loading: "Matching your description against the archive…", requestError: "Could not retrieve data from the server.",
+        filterError: "Could not load catalogue options.", scoreLabel: "SIMILARITY", movie: "Movie", series: "Series", anime: "Anime",
+        familyAge: "ALL AGES", teenAge: "TEEN", adultAge: "R / 17+", unknownAge: "NOT RATED",
+        director: "Director", cast: "Cast", rating: "Rating", country: "Country", year: "Year", duration: "Duration",
+        noDescription: "No description is available for this title in the source catalogue.", posterLabel: "ARCHIVE / FRAME", posterMissing: "NO POSTER IN SOURCE DATA",
+        analyticsTopLeft: "FRAME / Catalogue statistics", analyticsTopRight: "Issue No. 002 · Data",
+        analyticsEyebrow: "The collection in numbers", analyticsTitle: "Archive",
+        analyticsCopy: "A view of the complete cinema.db database: formats, age ratings, genre frequency and release-year distribution. Active search filters do not affect these figures.",
+        metricTotal: "Total titles in catalogue", metricTotalDetail: "FULL COLLECTION / TITLES", metricAdult: "Adult category", metricAdultDetail: "R · TV-MA · NC-17",
+        chartFormatTitle: "Format × age rating", chartGenreTitle: "Ten most frequent genres", chartYearTitle: "Catalogue by release year",
+        analyticsFoot: "Source: local titles table. Analytics are calculated across the complete catalogue.",
+        chartMovie: "Movies", chartSeries: "Series", chartOther: "Other", chartFamily: "All ages", chartTeen: "Teen", chartAdult: "Adult", chartUnknown: "Not rated",
+        countAxis: "Titles", yearAxis: "Release year", footerTag: "— a catalogue of stories", footerMeta: "INDEPENDENT CINEMA INDEX · LOCAL DATABASE",
+        analyticsLoadError: "Could not load analytics.", all: "All"
+      }
+    };
+
+    const state = {
+      lang: "ru",
+      options: null,
+      presets: null,
+      lastResponse: null,
+      analytics: null,
+      charts: {},
+      quick: { evening: false, short: false, fresh: false },
+      restoreShort: null,
+      restoreFresh: null,
+      busy: false,
+      flexDurationUnit: "any",
+      searchSequence: 0,
+      searchController: null
+    };
+
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+    const tr = (key) => (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+    const numberFormat = (value) => new Intl.NumberFormat(state.lang === "ru" ? "ru-RU" : "en-US").format(Number(value || 0));
+
+    function showToast(message) {
+      const toast = $("#toast");
+      toast.textContent = message;
+      toast.classList.add("visible");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => toast.classList.remove("visible"), 3200);
+    }
+
+    function setLanguage(language) {
+      state.lang = language === "en" ? "en" : "ru";
+      document.documentElement.lang = state.lang;
+      document.title = state.lang === "ru" ? "FRAME — Киноархив" : "FRAME — Cinema Archive";
+      $$('[data-i18n]').forEach((element) => {
+        const key = element.dataset.i18n;
+        if (I18N[state.lang][key] !== undefined) element.textContent = I18N[state.lang][key];
+      });
+      $$('[data-i18n-placeholder]').forEach((element) => {
+        const key = element.dataset.i18nPlaceholder;
+        if (I18N[state.lang][key] !== undefined) element.placeholder = I18N[state.lang][key];
+      });
+      const allCountriesOption = $('#country option[value="__all__"]');
+      if (allCountriesOption) allCountriesOption.textContent = tr("allCountries");
+      $$(".lang-button").forEach((button) => {
+        const active = button.dataset.lang === state.lang;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+      renderResults(state.lastResponse);
+      if (state.analytics) drawCharts(state.analytics);
+      try { localStorage.setItem("frame-language", state.lang); } catch (_) { /* Storage can be disabled. */ }
+    }
+
+    function buildOptions(select, items, { value = (item) => item, label = (item) => item, first = null } = {}) {
+      select.replaceChildren();
+      if (first) {
+        const option = document.createElement("option");
+        option.value = first.value;
+        option.textContent = first.label;
+        select.append(option);
+      }
+      items.forEach((item) => {
+        const option = document.createElement("option");
+        option.value = String(value(item));
+        option.textContent = String(label(item));
+        select.append(option);
+      });
+    }
+
+    async function fetchJSON(url, options = {}) {
+      const response = await fetch(url, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options
+      });
+      if (!response.ok) {
+        let message = `HTTP ${response.status}`;
+        try { const body = await response.json(); message = body.detail || message; } catch (_) { /* Keep status. */ }
+        throw new Error(message);
+      }
+      return response.json();
+    }
+
+    async function initialize() {
+      try {
+        const saved = (() => { try { return localStorage.getItem("frame-language"); } catch (_) { return null; } })();
+        if (saved === "en" || saved === "ru") state.lang = saved;
+        const [options, presets] = await Promise.all([
+          fetchJSON("/api/options"),
+          fetchJSON("/api/presets")
+        ]);
+        state.options = options;
+        state.presets = presets;
+        populateFilters();
+        setLanguage(state.lang);
+        bindPresetQueries();
+        bindEvents();
+        animateEntrance();
+        await runSearch();
+      } catch (error) {
+        console.error(error);
+        $("#resultsContainer").innerHTML = "";
+        const message = document.createElement("div");
+        message.className = "error-state";
+        message.textContent = `${tr("filterError")} ${error.message}`;
+        $("#resultsContainer").append(message);
+        showToast(tr("filterError"));
+      }
+    }
+
+    function populateFilters() {
+      const options = state.options;
+      const genres = $("#genres");
+      buildOptions(genres, options.genres);
+      const countries = $("#country");
+      buildOptions(countries, options.countries, {
+        first: { value: "__all__", label: tr("allCountries") }
+      });
+      $("#yearFrom").min = options.year_min;
+      $("#yearFrom").max = options.year_max;
+      $("#yearTo").min = options.year_min;
+      $("#yearTo").max = options.year_max;
+      $("#yearFrom").value = options.year_min;
+      $("#yearTo").value = options.year_max;
+      syncDurationInputs(true);
+    }
+
+    function bindPresetQueries() {
+      const tickets = $$("#searchPresets .ticket");
+      const records = state.presets.search_examples || [];
+      tickets.forEach((ticket, index) => {
+        const record = records[index];
+        if (!record) return;
+        ticket.dataset.query = record.query;
+        const label = record.label && record.label[state.lang];
+        const name = $(".ticket-name", ticket);
+        if (name && label) name.textContent = label;
+      });
+    }
+
+    function readSelectedGenres() {
+      return $$("#genres option:checked").map((option) => option.value);
+    }
+
+    function getFilters() {
+      const options = state.options;
+      let yearFrom = Number($("#yearFrom").value || options.year_min);
+      let yearTo = Number($("#yearTo").value || options.year_max);
+      if (yearFrom > yearTo) [yearFrom, yearTo] = [yearTo, yearFrom];
+
+      const durationUnit = $("#durationUnit").value;
+      return {
+        content_type: $("#contentType").value,
+        age_limit: $("#ageLimit").value,
+        genres: readSelectedGenres(),
+        country: $("#country").value || "__all__",
+        year_from: yearFrom,
+        year_to: yearTo,
+        duration_unit: durationUnit,
+        duration_from: durationUnit === "any" ? null : Number($("#durationFrom").value),
+        duration_to: durationUnit === "any" ? null : Number($("#durationTo").value),
+        people_query: $("#peopleQuery").value.trim(),
+        mood_evening: state.quick.evening
+      };
+    }
+
+    function syncDurationInputs(reset = false) {
+      const unit = $("#durationUnit").value;
+      const from = $("#durationFrom");
+      const to = $("#durationTo");
+      const active = unit !== "any";
+      from.disabled = !active;
+      to.disabled = !active;
+      $("#durationRangeField").style.opacity = active ? "1" : ".48";
+      if (!active || !state.options) return;
+      const key = unit === "minutes" ? "Movie" : "TV Show";
+      const bounds = state.options.duration_bounds[key] || { min: 1, max: 1 };
+      from.min = String(bounds.min); from.max = String(bounds.max);
+      to.min = String(bounds.min); to.max = String(bounds.max);
+      if (reset || from.value === "" || to.value === "") {
+        from.value = String(bounds.min);
+        to.value = String(bounds.max);
+      } else {
+        from.value = String(Math.max(bounds.min, Math.min(bounds.max, Number(from.value))));
+        to.value = String(Math.max(bounds.min, Math.min(bounds.max, Number(to.value))));
+      }
+    }
+
+    function toggleButtonMood(name, active) {
+      const button = $(`.mood-button[data-mood="${name}"]`);
+      if (button) button.classList.toggle("active", Boolean(active));
+    }
+
+    function applyMood(name) {
+      const moodRecord = (state.presets.moods || []).find((item) => item.id === name);
+      if (!moodRecord) return;
+      const next = !state.quick[name];
+      state.quick[name] = next;
+
+      if (name === "evening") {
+        // The evening preset is a genre OR-filter, exactly as in the former app.
+      } else if (name === "short") {
+        if (next) {
+          state.restoreShort = {
+            contentType: $("#contentType").value,
+            durationUnit: $("#durationUnit").value,
+            durationFrom: $("#durationFrom").value,
+            durationTo: $("#durationTo").value
+          };
+          $("#contentType").value = moodRecord.filters.content_type || "movies";
+          $("#durationUnit").value = moodRecord.filters.duration_unit || "minutes";
+          syncDurationInputs(true);
+          if (moodRecord.filters.duration_from != null) {
+            $("#durationFrom").value = String(moodRecord.filters.duration_from);
+          }
+          if (moodRecord.filters.duration_to != null) {
+            $("#durationTo").value = String(moodRecord.filters.duration_to);
+          }
+        } else if (state.restoreShort) {
+          $("#contentType").value = state.restoreShort.contentType;
+          $("#durationUnit").value = state.restoreShort.durationUnit;
+          syncDurationInputs(true);
+          if (state.restoreShort.durationFrom) $("#durationFrom").value = state.restoreShort.durationFrom;
+          if (state.restoreShort.durationTo) $("#durationTo").value = state.restoreShort.durationTo;
+          state.restoreShort = null;
+        }
+      } else if (name === "fresh") {
+        if (next) {
+          state.restoreFresh = { from: $("#yearFrom").value, to: $("#yearTo").value };
+          $("#yearFrom").value = String(moodRecord.filters.year_from);
+          $("#yearTo").value = String(moodRecord.filters.year_to);
+        } else if (state.restoreFresh) {
+          $("#yearFrom").value = state.restoreFresh.from;
+          $("#yearTo").value = state.restoreFresh.to;
+          state.restoreFresh = null;
+        }
+      }
+
+      toggleButtonMood(name, next);
+      runSearch();
+    }
+
+    function resetFilters() {
+      state.quick = { evening: false, short: false, fresh: false };
+      state.restoreShort = null;
+      state.restoreFresh = null;
+      $("#contentType").value = "all";
+      $("#ageLimit").value = "all";
+      $$("#genres option").forEach((option) => { option.selected = false; });
+      $("#country").value = "__all__";
+      $("#yearFrom").value = String(state.options.year_min);
+      $("#yearTo").value = String(state.options.year_max);
+      $("#durationUnit").value = "any";
+      state.flexDurationUnit = "any";
+      $("#durationFrom").value = "";
+      $("#durationTo").value = "";
+      $("#peopleQuery").value = "";
+      ["evening", "short", "fresh"].forEach((name) => toggleButtonMood(name, false));
+      syncDurationInputs(true);
+      runSearch();
+    }
+
+    function bindEvents() {
+      $("#searchForm").addEventListener("submit", (event) => { event.preventDefault(); runSearch(); });
+      $("#resetFilters").addEventListener("click", resetFilters);
+      $$(".lang-button").forEach((button) => button.addEventListener("click", () => {
+        setLanguage(button.dataset.lang);
+        bindPresetQueries();
+      }));
+      $$(".mood-button").forEach((button) => button.addEventListener("click", () => applyMood(button.dataset.mood)));
+      $("#contentType").addEventListener("change", () => {
+        if (state.quick.short && $("#contentType").value !== "movies") {
+          state.quick.short = false; toggleButtonMood("short", false); state.restoreShort = null;
+        }
+        if ($("#contentType").value === "movies") {
+          $("#durationUnit").value = "minutes"; syncDurationInputs(true);
+        } else if ($("#contentType").value === "series") {
+          $("#durationUnit").value = "seasons"; syncDurationInputs(true);
+        } else {
+          $("#durationUnit").value = state.flexDurationUnit; syncDurationInputs(true);
+        }
+        runSearch();
+      });
+      $("#durationUnit").addEventListener("change", () => {
+        if (["all", "anime"].includes($("#contentType").value)) state.flexDurationUnit = $("#durationUnit").value;
+        syncDurationInputs(true); runSearch();
+      });
+      $("#yearFrom").addEventListener("change", () => {
+        if (state.quick.fresh) { state.quick.fresh = false; toggleButtonMood("fresh", false); state.restoreFresh = null; }
+        runSearch();
+      });
+      $("#yearTo").addEventListener("change", () => {
+        if (state.quick.fresh) { state.quick.fresh = false; toggleButtonMood("fresh", false); state.restoreFresh = null; }
+        runSearch();
+      });
+      ["ageLimit", "genres", "country", "durationFrom", "durationTo"].forEach((id) => {
+        $(`#${id}`).addEventListener("change", runSearch);
+      });
+      $("#peopleQuery").addEventListener("keydown", (event) => {
+        if (event.key === "Enter") { event.preventDefault(); runSearch(); }
+      });
+      $$(".nav-button").forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
+      $$("#searchPresets .ticket").forEach((ticket) => ticket.addEventListener("click", () => {
+        $("#queryInput").value = ticket.dataset.query || "";
+        runSearch();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }));
+    }
+
+    async function runSearch() {
+      const requestId = ++state.searchSequence;
+      if (state.searchController) state.searchController.abort();
+      const controller = new AbortController();
+      state.searchController = controller;
+      state.busy = true;
+
+      const container = $("#resultsContainer");
+      container.replaceChildren();
+      const loading = document.createElement("div");
+      loading.className = "loading-line";
+      loading.innerHTML = "<span></span>";
+      container.append(loading);
+      const query = $("#queryInput").value.trim();
+
+      try {
+        const response = await fetchJSON("/api/search", {
+          method: "POST",
+          signal: controller.signal,
+          body: JSON.stringify({ query, filters: getFilters(), limit: 10 })
+        });
+        if (requestId !== state.searchSequence) return;
+        state.lastResponse = response;
+        renderResults(response);
+        animateCount(response.filtered_count || 0);
+      } catch (error) {
+        if (error.name === "AbortError" || requestId !== state.searchSequence) return;
+        console.error(error);
+        container.replaceChildren();
+        const message = document.createElement("div");
+        message.className = "error-state";
+        message.textContent = `${tr("requestError")} ${error.message}`;
+        container.append(message);
+        showToast(tr("requestError"));
+      } finally {
+        if (requestId === state.searchSequence) {
+          state.busy = false;
+          state.searchController = null;
+        }
+      }
+    }
+
+    function appendMeta(parent, label, value) {
+      const span = document.createElement("span");
+      span.textContent = `${label}: ${value || "—"}`;
+      parent.append(span);
+    }
+
+    function renderResults(response) {
+      const container = $("#resultsContainer");
+      if (!response) return;
+      container.replaceChildren();
+      const filteredCount = Number(response.filtered_count || 0);
+      $("#filteredCount").textContent = numberFormat(filteredCount);
+
+      if (filteredCount === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = tr("emptyState");
+        container.append(empty);
+        return;
+      }
+      if (!String(response.query || "").trim()) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = tr("noQuery");
+        container.append(empty);
+        return;
+      }
+      if (!response.results || response.results.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = tr("noMatches");
+        container.append(empty);
+        return;
+      }
+
+      response.results.forEach((film, index) => container.append(createFilmRow(film, index)));
+      if (window.gsap) {
+        gsap.from(container.querySelectorAll(".film-row"), {
+          y: 15, opacity: 0, duration: .45, stagger: .045, ease: "power2.out", clearProps: "all"
+        });
+      }
+    }
+
+    function createFilmRow(film, index) {
+      const article = document.createElement("article");
+      article.className = "film-row";
+      const main = document.createElement("div");
+      main.className = "film-main";
+
+      const number = document.createElement("div");
+      number.className = "film-number";
+      number.textContent = String(index + 1).padStart(2, "0");
+
+      const info = document.createElement("div");
+      const title = document.createElement("h3");
+      title.className = "film-title";
+      title.textContent = film.title || "Untitled";
+      const meta = document.createElement("div");
+      meta.className = "film-meta";
+      const typeKey = film.type_key === "anime" ? "anime" : film.type_key === "movie" ? "movie" : "series";
+      const type = document.createElement("span");
+      type.className = "film-kind";
+      type.textContent = tr(typeKey);
+      meta.append(type);
+      if (film.release_year != null) appendMeta(meta, tr("year"), film.release_year);
+      if (film.country_main && film.country_main !== "Unknown") appendMeta(meta, tr("country"), film.country_main);
+      if (film.duration) appendMeta(meta, tr("duration"), film.duration);
+      const age = document.createElement("span");
+      age.className = `age-stamp age-${film.age_group || "unknown"}`;
+      const ageKey = ({ family: "familyAge", teen: "teenAge", adult: "adultAge", unknown: "unknownAge" })[film.age_group] || "unknownAge";
+      age.textContent = tr(ageKey);
+      meta.append(age);
+      info.append(title, meta);
+
+      const score = document.createElement("div");
+      score.className = "film-score";
+      const scoreLabel = document.createElement("span");
+      scoreLabel.className = "score-label";
+      scoreLabel.textContent = tr("scoreLabel");
+      const scoreNumber = document.createElement("strong");
+      scoreNumber.className = "score-number";
+      scoreNumber.textContent = `${Number(film.score_percent || 0).toFixed(1)}%`;
+      const track = document.createElement("div");
+      track.className = "score-track";
+      const fill = document.createElement("span");
+      fill.style.width = `${Math.max(0, Math.min(100, Number(film.score_percent || 0)))}%`;
+      track.append(fill);
+      score.append(scoreLabel, scoreNumber, track);
+
+      main.append(number, info, score);
+
+      const preview = document.createElement("div");
+      preview.className = "film-preview";
+      const poster = document.createElement("div");
+      poster.className = "poster-placeholder";
+      const posterTop = document.createElement("span"); posterTop.textContent = tr("posterLabel");
+      const posterMid = document.createElement("strong"); posterMid.textContent = String(film.release_year || "—");
+      const posterBottom = document.createElement("span"); posterBottom.textContent = tr("posterMissing");
+      poster.append(posterTop, posterMid, posterBottom);
+
+      const description = document.createElement("div");
+      description.className = "preview-description";
+      description.textContent = film.description || tr("noDescription");
+
+      const detail = document.createElement("div");
+      detail.className = "preview-meta";
+      const director = document.createElement("div");
+      const directorLabel = document.createElement("b"); directorLabel.textContent = `${tr("director")}: `;
+      director.append(directorLabel, document.createTextNode(film.director || "—"));
+      const cast = document.createElement("div");
+      const castLabel = document.createElement("b"); castLabel.textContent = `${tr("cast")}: `;
+      cast.append(castLabel, document.createTextNode(film.cast || "—"));
+      const rating = document.createElement("div");
+      const ratingLabel = document.createElement("b"); ratingLabel.textContent = `${tr("rating")}: `;
+      rating.append(ratingLabel, document.createTextNode(film.rating || "—"));
+      detail.append(director, cast, rating);
+
+      preview.append(poster, description, detail);
+      article.append(main, preview);
+      return article;
+    }
+
+    function animateCount(target) {
+      const element = $("#filteredCount");
+      const current = Number(element.dataset.value || 0);
+      element.dataset.value = String(target);
+      if (window.gsap) {
+        const counter = { value: current };
+        gsap.to(counter, {
+          value: target, duration: .65, ease: "power2.out",
+          onUpdate: () => { element.textContent = numberFormat(Math.round(counter.value)); }
+        });
+      } else {
+        element.textContent = numberFormat(target);
+      }
+    }
+
+    function animateEntrance() {
+      if (!window.gsap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      gsap.from(".site-header", { y: -15, opacity: 0, duration: .6, ease: "power2.out" });
+      gsap.from(".reveal", { y: 24, opacity: 0, duration: .8, stagger: .1, delay: .12, ease: "power3.out" });
+    }
+
+    function showView(viewName) {
+      const isAnalytics = viewName === "analytics";
+      $("#discoverView").classList.toggle("active", !isAnalytics);
+      $("#analyticsView").classList.toggle("active", isAnalytics);
+      $$(".nav-button").forEach((button) => {
+        const active = button.dataset.view === viewName;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-current", active ? "page" : "false");
+      });
+      if (isAnalytics) loadAnalytics();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (window.gsap && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        gsap.from(isAnalytics ? "#analyticsView .reveal" : "#discoverView .reveal", {
+          y: 15, opacity: 0, duration: .55, stagger: .08, ease: "power2.out"
+        });
+      }
+    }
+
+    async function loadAnalytics() {
+      try {
+        state.analytics = await fetchJSON("/api/analytics");
+        $("#metricTotal").textContent = numberFormat(state.analytics.total);
+        $("#metricAdult").textContent = numberFormat(state.analytics.adult_count);
+        drawCharts(state.analytics);
+      } catch (error) {
+        console.error(error);
+        showToast(tr("analyticsLoadError"));
+      }
+    }
+
+    function baseChartOptions(indexAxis = "x") {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        indexAxis,
+        animation: { duration: 700, easing: "easeOutQuart" },
+        plugins: {
+          legend: {
+            labels: { color: "#B4B0A8", font: { family: "JetBrains Mono", size: 9 }, boxWidth: 9, boxHeight: 9, padding: 16 }
+          },
+          tooltip: {
+            backgroundColor: "#F2EFE9", titleColor: "#0E0E0E", bodyColor: "#0E0E0E",
+            borderColor: "#B44CFF", borderWidth: 1, cornerRadius: 0,
+            titleFont: { family: "JetBrains Mono", size: 10 }, bodyFont: { family: "JetBrains Mono", size: 9 },
+            displayColors: false, padding: 10
+          }
+        },
+        scales: {
+          x: { ticks: { color: "#89867F", font: { family: "JetBrains Mono", size: 8 } }, grid: { color: "rgba(242,239,233,.08)" }, border: { color: "rgba(242,239,233,.2)" } },
+          y: { ticks: { color: "#89867F", font: { family: "JetBrains Mono", size: 8 } }, grid: { color: "rgba(242,239,233,.08)" }, border: { color: "rgba(242,239,233,.2)" }, beginAtZero: true }
+        }
+      };
+    }
+
+    function drawCharts(data) {
+      if (!window.Chart || !data) return;
+      Object.values(state.charts).forEach((chart) => chart.destroy());
+      state.charts = {};
+
+      const ageDefs = [
+        { key: "family", label: tr("chartFamily"), color: "#829B76" },
+        { key: "teen", label: tr("chartTeen"), color: "#D19A4D" },
+        { key: "adult", label: tr("chartAdult"), color: "#B44CFF" },
+        { key: "unknown", label: tr("chartUnknown"), color: "#77736C" }
+      ];
+      const formats = [
+        { key: "movie", label: tr("chartMovie") },
+        { key: "series", label: tr("chartSeries") },
+        { key: "other", label: tr("chartOther") }
+      ];
+      const typeData = formats.map((format) => ({
+        format,
+        counts: ageDefs.map((age) => {
+          const record = (data.by_type || []).find((item) => item.type_key === format.key && item.age_key === age.key);
+          return record ? record.count : 0;
+        })
+      }));
+      const typeOptions = baseChartOptions();
+      typeOptions.plugins.legend.position = "bottom";
+      typeOptions.scales.x.stacked = false;
+      state.charts.type = new Chart($("#typeChart"), {
+        type: "bar",
+        data: {
+          labels: typeData.map((item) => item.format.label),
+          datasets: ageDefs.map((age, ageIndex) => ({
+            label: age.label, data: typeData.map((item) => item.counts[ageIndex]),
+            backgroundColor: age.color, borderWidth: 0, barPercentage: .72, categoryPercentage: .68
+          }))
+        },
+        options: typeOptions
+      });
+
+      const genreOptions = baseChartOptions("y");
+      genreOptions.plugins.legend.display = false;
+      genreOptions.scales.y.grid.display = false;
+      state.charts.genre = new Chart($("#genreChart"), {
+        type: "bar",
+        data: {
+          labels: (data.by_genre || []).map((item) => item.genre),
+          datasets: [{ data: (data.by_genre || []).map((item) => item.count), backgroundColor: "#B44CFF", borderWidth: 0, barThickness: 13 }]
+        },
+        options: genreOptions
+      });
+
+      const yearOptions = baseChartOptions();
+      yearOptions.plugins.legend.display = false;
+      yearOptions.scales.x.ticks.maxTicksLimit = 14;
+      yearOptions.elements = { line: { tension: .18, borderWidth: 2 }, point: { radius: 0, hoverRadius: 4 } };
+      state.charts.year = new Chart($("#yearChart"), {
+        type: "line",
+        data: {
+          labels: (data.by_year || []).map((item) => item.release_year),
+          datasets: [{
+            label: tr("countAxis"), data: (data.by_year || []).map((item) => item.count),
+            borderColor: "#B44CFF", backgroundColor: "rgba(180,76,255,.12)", fill: true,
+            pointBackgroundColor: "#B44CFF", pointBorderWidth: 0
+          }]
+        },
+        options: yearOptions
+      });
+    }
+
+    // Initialize all dynamic options and wire the controls after page load.
+    document.addEventListener("DOMContentLoaded", initialize);
+  </script>
+</body>
+</html>
